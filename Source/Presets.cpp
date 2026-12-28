@@ -13,6 +13,7 @@
 
 namespace wn
 {
+    using juce::String;
     const juce::StringArray& categories()
     {
         static const juce::StringArray c { "Classic", "Sub", "Funk", "Acid", "Reese", "Retro 80s", "Pluck", "Growl", "Wobble", "Soft" };
@@ -150,15 +151,15 @@ namespace wn
             { "Soft", "Paper Lantern",       "1 16 narrow 8; 2 16 tri +0 9; cut 390; res 1; amt 2.5; f 3 380 1; a 3 900 5; rel; vel 5 6" },
         };
 
-        Values build (const Line& line)
+        Values build (const String& name, const String& text)
         {
             auto v = defaults();
-            const auto fail = [&] (const juce::String& t) { presetErrors().addIfNotAlreadyThere (juce::String (line.name) + ": " + t); };
+            const auto fail = [&] (const juce::String& t) { presetErrors().addIfNotAlreadyThere (name + ": " + t); };
             for (int i : { s1, s2, s3 }) v[(size_t) i] = 0;
             v[res] = v[amt] = 0; v[vol] = 0;
             static const juce::StringArray waves { "tri", "shark", "saw", "sq", "wide", "narrow" }, feet { "lo", "32", "16", "8", "4", "2" },
                 shapes { "tri", "sine", "saw", "sq", "rnd" }, syncs { "-", "2bars", "1bar", "1/2", "1/4d", "1/4", "1/4t", "1/8d", "1/8", "1/8t", "1/16", "1/16t", "1/32" };
-            for (const auto& part : juce::StringArray::fromTokens (line.text, ";", ""))
+            for (const auto& part : juce::StringArray::fromTokens (text, ";", ""))
             {
                 auto t = juce::StringArray::fromTokens (part.trim(), " ", ""); t.removeEmptyStrings();
                 if (t.isEmpty()) continue;
@@ -198,13 +199,15 @@ namespace wn
         }
     }
 
+    Values valuesFromLine (const juce::String& name, const juce::String& text) { return build (name, text); }
+
     std::vector<Preset> factoryPresets()
     {
         std::vector<Preset> all;
         for (size_t i = 0; i < std::size (lines); ++i)
         {
             const auto& l = lines[i];
-            Preset p; p.name = l.name; p.category = l.category; p.v = build (l);
+            Preset p; p.name = l.name; p.category = l.category; p.v = build (l.name, l.text);
             for (auto& t : presetTrims) if (p.name == t.name) p.v[vol] = t.db;
             if (! categories().contains (p.category)) presetErrors().add ("Kategorie " + p.category);
             all.push_back (std::move (p));

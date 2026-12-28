@@ -99,4 +99,20 @@ namespace wn
         for (size_t i = 0; i < numParams; ++i) v[i] = defs()[i].def;
         return v;
     }
+
+    Values valuesFromXml (const juce::XmlElement& xml)
+    {
+        auto v = defaults();
+        for (size_t i = 0; i < numParams; ++i)
+        {
+            const auto& d = defs()[i];
+            const auto x = (float) xml.getDoubleAttribute (d.id, d.def);
+            if (std::isfinite (x)) v[i] = juce::jlimit (d.lo, d.hi, x);
+        }
+        return v;
+    }
+    void valuesToXml (juce::XmlElement& xml, const Values& v)
+    {
+        for (size_t i = 0; i < numParams; ++i) xml.setAttribute (defs()[i].id, (double) v[i]);
+    }
 }

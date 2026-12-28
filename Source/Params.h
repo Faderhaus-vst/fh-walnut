@@ -35,17 +35,22 @@ namespace wn
 
     using Values = std::array<float, numParams>;
     Values defaults();
+    /** Fehlende Werte behalten den Standard, unbekannte werden übergangen: alte Presets und Projekte laden weiter. */
+    Values valuesFromXml (const juce::XmlElement&);
+    void valuesToXml (juce::XmlElement&, const Values&);
 
     //--- Presets ---
     struct Preset
     {
-        juce::String name, category;
+        juce::String name, category, pack;      // pack = id des Preset-Packs, leer = Werk oder eigenes
         Values v {};
         juce::File file;                // nur eigene Presets
         bool user() const               { return file != juce::File(); }
     };
     const juce::StringArray& categories();
     std::vector<Preset> factoryPresets();
+    /** Reglerwerte aus einer Preset-Zeile, Format siehe Presets.cpp. */
+    Values valuesFromLine (const juce::String& name, const juce::String& text);
     /** Tippfehler in der Preset-Tabelle; der Messtest prüft, dass die Liste leer bleibt. */
     juce::StringArray& presetErrors();
 }

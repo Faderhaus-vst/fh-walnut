@@ -320,35 +320,105 @@ namespace wn
     }
 
     //==============================================================================
+    Browser::Browser (Root& r) : Item (r),
+        add (r, "Add pack", [this]
+        {
+            chooser = std::make_unique<juce::FileChooser> (T ("Add preset pack"), juce::File::getSpecialLocation (juce::File::userHomeDirectory).getChildFile ("Downloads"), "*.fhpack;*.zip;*.pbpreset");
+            chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::canSelectMultipleItems,
+                [safe = juce::Component::SafePointer<Root> (&root)] (const juce::FileChooser& c) { juce::StringArray f; for (auto& x : c.getResults()) f.add (x.getFullPathName()); if (safe != nullptr) safe->install (f); });
+        }),
+        folder (r, "Folder", [this] { proc.packFolder().createDirectory(); proc.userFolder().startAsProcess(); })
+    {
+        add.setTooltip ("Drop a .fhpack file onto the window, or choose one here"); folder.setTooltip ("Opens the folder with your presets and packs");
+        addAndMakeVisible (add); addAndMakeVisible (folder);
+    }
+    void Browser::resized()
+    {
+        folder.setBounds (getWidth() - 94, 3, 86, 32); add.setBounds (getWidth() - 184, 3, 92, 32); refresh();
+    }
+    void Browser::visibilityChanged()
+    {
+        if (! isVisible()) return;
+        proc.rescan(); refresh();
+        if (const int i = proc.currentPreset(); i >= 0) { const auto& p = proc.presets()[(size_t) i]; showTab (p.user() ? "user" : p.pack, p.pack.isNotEmpty()); }
+    }
+
+    /** Reiter und Plätze neu verteilen: je Kategorie eine Spalte, volle Spalten laufen in der nächsten weiter. */
+    void Browser::refresh()
+    {
+        const auto old = tab < (int) tabList.size() ? tabList[(size_t) tab] : Tab { {}, {}, false, {} };
+        tabList.clear(); tabList.push_back ({ {}, "Factory", false, {} });
+        for (auto& p : proc.packs()) tabList.push_back ({ p.id, p.name, true, {} });
+        tabList.push_back ({ "user", "User", false, {} });
+        float need = 0; std::vector<float> w;
+        for (auto& t : tabList) { w.push_back (juce::GlyphArrangement::getStringWidth (look::font (12, 0.06f), look::upper (t.pack ? t.text : T (t.text))) + 26); need += w.back(); }
+        const float room = (float) getWidth() - 200, shrink = juce::jmin (1.0f, room / need); float x = 8; tab = 0;
+        for (size_t i = 0; i < tabList.size(); ++i)
+        {
+            auto& t = tabList[i]; t.at = { x, 4, w[i] * shrink, 30 }; x += w[i] * shrink;
+            if (t.id == old.id && t.pack == old.pack) tab = (int) i;
+        }
+
+        const auto& b = proc.presets(); const auto& now = tabList[(size_t) tab]; places.assign (b.size(), { -1, 0 }); heads.clear(); used = 0;
+        const bool own = now.id == "user" && ! now.pack; const juce::StringArray groups = own ? juce::StringArray ("User") : categories();
+        for (auto& group : groups)
+        {
+            int row = 0;
+            for (size_t i = 0; i < b.size(); ++i)
+            {
+                if (b[i].category != group || b[i].user() != own || (! own && b[i].pack != now.id)) continue;
+                if (row == 0) heads.push_back ({ group, used });
+                places[i] = { used + row / rows, row % rows }; ++row;
+            }
+            used += (row + rows - 1) / rows;
+        }
+        scroll = juce::jlimit (0, juce::jmax (0, used - columns), scroll); repaint();
+    }
+    void Browser::showTab (const String& id, bool pack)
+    {
+        for (int i = 0; i < (int) tabList.size(); ++i) if (tabList[(size_t) i].id == id && tabList[(size_t) i].pack == pack && i != tab) { tab = i; scroll = 0; refresh(); return; }
+    }
+
     Rect Browser::cell (int i) const
     {
-        const auto& b = proc.presets(); if (i < 0 || i >= (int) b.size()) return {};
-        const int cols = categories().size() + 1; int col = b[(size_t) i].user() ? cols - 1 : categories().indexOf (b[(size_t) i].category), row = 0;
-        for (int k = 0; k < i; ++k) row += b[(size_t) k].category == b[(size_t) i].category && b[(size_t) k].user() == b[(size_t) i].user() ? 1 : 0;
-        if (col == cols - 1) row -= scroll;
-        if (row < 0 || row >= rows) return {};
-        const float w = ((float) getWidth() - 16) / (float) cols;
-        return { 8 + w * (float) col, 40 + 27 * (float) row, w, 27 };
+        if (i < 0 || i >= (int) places.size() || places[(size_t) i].x < scroll || places[(size_t) i].x >= scroll + columns) return {};
+        const auto p = places[(size_t) i]; const float w = ((float) getWidth() - 16) / columns, h = ((float) getHeight() - 76) / rows;
+        return { 8 + w * (float) (p.x - scroll), 70 + h * (float) p.y, w, h };
     }
-    int Browser::at (Pt p) const                            { for (int i = 0; i < (int) proc.presets().size(); ++i) if (cell (i).contains (p)) return i; return -1; }
+    int Browser::at (Pt p) const                            { for (int i = 0; i < (int) places.size(); ++i) if (cell (i).contains (p)) return i; return -1; }
     void Browser::poll()
     {
-        const int now = proc.currentPreset(), n = (int) proc.presets().size();
-        if (now != shown || n != count) { shown = now; count = n; repaint(); }
+        // Neue Dateien im Ordner erscheinen ohne Neustart, geprüft wird einmal je Sekunde
+        if (++ticks % 30 == 0) proc.rescan();
+        if (proc.presets().size() != places.size() || proc.packs().size() + 2 != tabList.size()) refresh();
+        if (const int now = proc.currentPreset(); now != shown) { shown = now; repaint(); }
     }
-    void Browser::mouseMove (const juce::MouseEvent& e)     { const int o = at (e.position); if (o != over) { over = o; repaint(); } }
+    void Browser::mouseMove (const juce::MouseEvent& e)
+    {
+        int t = -1; for (int i = 0; i < (int) tabList.size(); ++i) if (tabList[(size_t) i].at.contains (e.position)) t = i;
+        if (const int o = at (e.position); o != over || t != overTab) { over = o; overTab = t; repaint(); }
+    }
     void Browser::mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails& w)
     {
-        int own = 0; for (auto& p : proc.presets()) own += p.user() ? 1 : 0;
-        scroll = juce::jlimit (0, juce::jmax (0, own - rows), scroll + (w.deltaY < 0 ? 1 : -1)); repaint();
+        scroll = juce::jlimit (0, juce::jmax (0, used - columns), scroll + (w.deltaY < 0 ? 1 : -1)); repaint();
     }
     void Browser::mouseDown (const juce::MouseEvent& e)
     {
+        for (auto& t : tabList) if (t.at.contains (e.position))
+        {
+            const auto hit = t; showTab (hit.id, hit.pack);
+            if (e.mods.isPopupMenu() && hit.pack)
+            {
+                juce::PopupMenu m; m.addItem (1, T ("Move to recycle bin"));
+                root.menu (*this, m, [this, hit] (int) { if (proc.removePack (hit.id)) root.say (T ("Removed"), hit.text); refresh(); });
+            }
+            return;
+        }
         const int i = at (e.position); if (i < 0) return;
         if (e.mods.isPopupMenu() && proc.presets()[(size_t) i].user())
         {
             juce::PopupMenu m; m.addItem (1, T ("Move to recycle bin")); const auto name = proc.presets()[(size_t) i].name;
-            root.menu (*this, m, [this, name] (int) { for (int k = 0; k < (int) proc.presets().size(); ++k) if (proc.presets()[(size_t) k].user() && proc.presets()[(size_t) k].name == name) { proc.deletePreset (k); break; } scroll = 0; repaint(); });
+            root.menu (*this, m, [this, name] (int) { for (int k = 0; k < (int) proc.presets().size(); ++k) if (proc.presets()[(size_t) k].user() && proc.presets()[(size_t) k].name == name) { proc.deletePreset (k); break; } refresh(); });
             return;
         }
         proc.loadPreset (i); poll();
@@ -356,27 +426,36 @@ namespace wn
     void Browser::paint (Graphics& g)
     {
         const auto r = getLocalBounds().toFloat(); g.setColour (Colour (0xff17130f)); g.fillRoundedRectangle (r, 3);
-        const int cols = categories().size() + 1; const float w = (r.getWidth() - 16) / (float) cols;
-        for (int c = 0; c < cols; ++c)
+        g.setColour (juce::Colours::black.withAlpha (0.35f)); g.fillRoundedRectangle (r.withHeight (38), 3); g.setColour (cream.withAlpha (0.12f)); g.fillRect (0.0f, 38.0f, r.getWidth(), 1.0f);
+        for (int i = 0; i < (int) tabList.size(); ++i)
         {
-            const float x = 8 + w * (float) c;
-            if (c > 0) { g.setColour (cream.withAlpha (0.09f)); g.fillRect (x - 0.5f, 12.0f, 1.0f, r.getHeight() - 24); }
-            label (g, T (c < cols - 1 ? categories()[c] : String ("User")), { x + 9, 12, w - 12, 18 }, 12, look::orange, J::centredLeft);
+            const auto& t = tabList[(size_t) i]; const bool now = i == tab;
+            label (g, t.pack ? t.text : T (t.text), t.at.reduced (4, 0), 12, now ? juce::Colours::white : i == overTab ? cream : cream.withAlpha (0.65f));
+            if (now) { g.setColour (look::orange); g.fillRoundedRectangle (t.at.withTop (35).withHeight (3).reduced (10, 0), 1.5f); }
         }
-        const auto& b = proc.presets(); bool own = false;
-        for (int i = 0; i < (int) b.size(); ++i)
+        const float w = (r.getWidth() - 16) / columns;
+        for (int c = 1; c < juce::jmin ((int) columns, used - scroll); ++c) { g.setColour (cream.withAlpha (0.09f)); g.fillRect (8 + w * (float) c - 0.5f, 48.0f, 1.0f, r.getHeight() - 58); }
+        for (auto& h : heads) if (h.column >= scroll && h.column < scroll + columns) label (g, T (h.text), { 17 + w * (float) (h.column - scroll), 48, w - 12, 18 }, 12, look::orange, J::centredLeft);
+
+        const auto& b = proc.presets();
+        for (int i = 0; i < juce::jmin ((int) b.size(), (int) places.size()); ++i)
         {
-            own = own || b[(size_t) i].user(); const auto q = cell (i); if (q.isEmpty()) continue;
+            const auto q = cell (i); if (q.isEmpty()) continue;
             const bool now = i == shown;
-            if (now || i == over) { g.setColour (now ? look::orange : cream.withAlpha (0.12f)); g.fillRoundedRectangle (q.reduced (3, 2), 3); }
+            if (now || i == over) { g.setColour (now ? look::orange : cream.withAlpha (0.12f)); g.fillRoundedRectangle (q.reduced (3, 1), 3); }
             g.setFont (look::font (13, 0, now)); g.setColour (now ? juce::Colours::white : cream);
             g.drawFittedText (b[(size_t) i].name, q.withTrimmedLeft (9).withTrimmedRight (5).toNearestInt(), J::centredLeft, 1, 0.75f);
         }
-        if (! own)
-        {
-            g.setFont (look::font (12, 0, false)); g.setColour (faint);
-            g.drawFittedText (T ("Your saved sounds appear here."), Rect (8 + w * (float) (cols - 1) + 9, 42, w - 14, 60).toNearestInt(), J::topLeft, 4);
-        }
+
+        const auto& now = tabList[(size_t) tab]; const Rect side (17 + w * 7, 48, w * 3 - 24, 200); g.setFont (look::font (13, 0, false));
+        if (now.pack && used <= 7)
+            for (auto& p : proc.packs()) if (p.id == now.id)
+            {
+                g.setColour (cream); g.setFont (look::font (17)); g.drawText (p.name, side.withHeight (22), J::centredLeft, true);
+                g.setColour (faint); g.setFont (look::font (12, 0, false)); g.drawText (p.author + (p.version.isNotEmpty() ? "  " + p.version : String()), side.withTrimmedTop (22).withHeight (18), J::centredLeft, true);
+                g.setColour (cream.withAlpha (0.85f)); g.setFont (look::font (13, 0, false)); g.drawFittedText (p.description, side.withTrimmedTop (48).toNearestInt(), J::topLeft, 7, 1.0f);
+            }
+        if (used == 0) { g.setColour (faint); g.drawText (T ("Your saved sounds appear here."), Rect (17, 48, 400, 20), J::centredLeft, false); }
     }
 
     //==============================================================================
@@ -448,6 +527,16 @@ namespace wn
 
     void Root::say (const String& n, const String& v)       { sayName = n; sayValue = v; sayEnd = juce::Time::getMillisecondCounter() + 1600; display.poll(); }
     void Root::showBrowser (bool on)                        { browser.setVisible (on); if (on) browser.toFront (false); repaint(); }
+    void Root::install (const juce::StringArray& files)
+    {
+        for (auto& f : files)
+        {
+            const auto got = proc.install (juce::File (f));
+            if (! got.ok) { say (T ("Not a preset pack"), juce::File (f).getFileName()); continue; }
+            showBrowser (true); browser.refresh(); browser.showTab (got.pack.isEmpty() ? "user" : got.pack, got.pack.isNotEmpty());
+            if (got.needs.isNotEmpty()) say (T ("Needs a newer FH Walnut"), got.name + " (" + got.needs + ")"); else say (T ("Added"), got.name);
+        }
+    }
     void Root::menu (juce::Component& at, juce::PopupMenu m, std::function<void (int)> fn)
     {
         juce::Component::SafePointer<juce::Component> safe (&at);
@@ -555,6 +644,11 @@ namespace wn
         getConstrainer()->setFixedAspectRatio ((double) Root::width / Root::height);
         getConstrainer()->setSizeLimits (800, juce::roundToInt (800.0 * Root::height / Root::width), 2480, 1440);
         setSize (w, juce::roundToInt ((double) w * Root::height / Root::width));
+    }
+    bool Editor::isInterestedInFileDrag (const juce::StringArray& files)
+    {
+        for (auto& f : files) if (juce::File (f).hasFileExtension ("fhpack;zip;pbpreset")) return true;
+        return false;
     }
     Editor::~Editor()                                        { tips->setLookAndFeel (nullptr); tips.reset(); setLookAndFeel (nullptr); }
     void Editor::resized()

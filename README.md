@@ -17,6 +17,7 @@ Part of [Faderhaus](https://github.com/Faderhaus-vst/faderhaus), the free open-s
 - **Modulation** from oscillator 3, noise or an LFO that can follow the song tempo
 - **Drive, bass compensation and width**. Width only touches what lies above the low end, and the mono sum stays the same
 - **104 bass presets** in 10 categories: Classic, Sub, Funk, Acid, Reese, Retro 80s, Pluck, Growl, Wobble and Soft. You can save your own
+- **Preset packs**: drop a `.fhpack` file onto the window and its presets show up in a tab of their own. Free packs are in [walnut-presets](https://github.com/Faderhaus-vst/walnut-presets) ([format](docs/preset-packs.md))
 
 English by default, German can be set in the Faderhaus app.
 

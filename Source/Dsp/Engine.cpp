@@ -45,6 +45,8 @@ namespace wn
                 default: return pulse (t, dt, 0.14f);
             }
         }
+        /** Stelle, an der die Welle steigend durch null geht (Rechteck: Anfang), damit ein Neustart nicht knackt. */
+        inline double startPhase (int w, bool third) { return w == 0 ? 0.75 : w == 1 ? (third ? 0.5 : 2.0 / 3) : w == 2 ? 0.5 : 0.0; }
         /** Fußlage in Halbtönen gegen 8'. Lo: Schwingungen unter der Hörgrenze. */
         inline float footage (float r)
         {
@@ -115,7 +117,7 @@ namespace wn
     void Engine::reset()
     {
         held.clear(); pedalled.clear(); pedal = false; note = -1; sounding = -1;
-        ladder.reset(); filterEnv = {}; ampEnv = {}; for (auto& h : half) h.reset();
+        ladder.reset(); filterEnv = {}; ampEnv = {}; ampRound = {}; filterRound = {}; modRound = {}; lastIn = jump = 0; restarted = false; for (auto& h : half) h.reset();
         feedback = feedbackDc = dcIn = dcOut = modNoise = 0; wheel = bendPos = 0;
         for (auto& a : lp) for (auto& x : a) x = 0;
         for (auto& x : pink) x = 0;
@@ -162,8 +164,8 @@ namespace wn
         {
             if (v (phase) > 0.5f)
             {
-                for (auto& o : osc) o.phase = 0;
-                lfoPhase = 0;
+                for (int i = 0; i < 3; ++i) osc[i].phase = startPhase ((int) v (i == 0 ? o1w : i == 1 ? o2w : o3w), i == 2);
+                lfoPhase = 0; restarted = ampEnv.level > 0.0001f;
             }
             filterEnv.start(); ampEnv.start();
         }
@@ -204,7 +206,8 @@ namespace wn
 
             const auto coef = [this] (float ms, float div) { return 1.0f - std::exp (-1.0f / juce::jmax (1.0f, 0.001f * ms / div * osRate)); };
             const float fAtt = coef (v (fa), 1.466f), fDec = coef (v (fd), 3), aAtt = coef (v (aa), 1.466f), aDec = coef (v (ad), 3);
-            const float quick = coef (9, 3), fRel = v (decay) > 0.5f ? fDec : quick, aRel = v (decay) > 0.5f ? aDec : quick;
+            const float quick = coef (15, 3), fRel = v (decay) > 0.5f ? fDec : quick, aRel = v (decay) > 0.5f ? aDec : quick;
+            const float round = coef (0.7f, 1), modRnd = coef (1, 1), jumpC = coef (2, 1);
             const float fSus = v (wn::fs) * 0.1f, aSus = v (as) * 0.1f;
 
             // Alterung: jeder Oszillator wandert langsam für sich
@@ -238,8 +241,8 @@ namespace wn
             const float keep = sm[bass] * 0.1f, makeUp = 1 + keep * k * 0.55f;
             const float keys = (sm[key1] + 2 * sm[key2]) / 3.0f;
             const float velCut = 1.0f - 0.1f * sm[velF] * (1 - velocity), velAmp = 1.0f - 0.1f * sm[velA] * (1 - velocity);
-            const float contour = 5.0f * sm[amt] * 0.1f * velCut, cutBase = sm[cut] + 0.0252f * std::pow (sm[res] * 0.1f, 4.0f) + age * 0.05f * osc[1].drift;
-            const float push = sm[drive] * 0.1f, dGain = 1 + 14 * push * push, dBack = 1.0f / (1 + 2.1f * std::sqrt (push) * (1 + push));
+            const float contour = 5.0f * sm[amt] * 0.1f, cutBase = sm[cut] + 0.0252f * std::pow (sm[res] * 0.1f, 4.0f) + age * 0.05f * osc[1].drift;
+            const float push = sm[drive] * 0.1f, dGain = 1 + 14 * push * push, dBack = 1.0f / (1 + 2.1f * std::sqrt (push) * (1 + push)), dRest = soft (0.12f * push);
             const float outGain = juce::Decibels::decibelsToGain (sm[vol]);
             const float noiseSc = os == 4 ? 1.7f : 1.2f;
 
@@ -271,6 +274,7 @@ namespace wn
                     {
                         const float t = (float) lfoPhase;
                         if (lfoOn) mod = shape == 0 ? 1 - 4 * std::abs (t - 0.5f) : shape == 1 ? -std::cos (2 * pi * t) : shape == 2 ? 1 - 2 * t : shape == 3 ? (t < 0.5f ? 1.0f : -1.0f) : lfoHold;
+                        if (lfoOn) mod = modRound.next (mod, modRnd);
                         else mod = wave (w3, true, (float) osc[2].phase, 0.0001f);
                         mod += (modNoise - mod) * mix;
                     }
@@ -284,15 +288,18 @@ namespace wn
                         y[o] = wave (o == 0 ? w1 : o == 1 ? w2 : w3, o == 2, (float) ph, dt);
                     }
 
-                    const float in = m1 * y[0] + m2 * y[1] + m3 * y[2] + mn * colour + mf * feedback;
-                    const float fe = filterEnv.next (fAtt, fDec, fRel, fSus), ae = ampEnv.next (aAtt, aDec, aRel, aSus);
+                    float tones = m1 * y[0] + m2 * y[1] + m3 * y[2];
+                    if (restarted) { jump = lastIn - tones; restarted = false; }
+                    jump -= jump * jumpC; tones += jump; lastIn = tones;
+                    const float in = tones + mn * colour + mf * feedback;
+                    const float fe = filterRound.next (velCut * filterEnv.next (fAtt, fDec, fRel, fSus), round), ae = ampRound.next (velAmp * ampEnv.next (aAtt, aDec, aRel, aSus), round);
                     const float oct = cutBase + contour * fe + toCut * mod + keys * (pitch - 36.0f) / 12.0f;
                     const float hz = juce::jlimit (12.0f, 0.42f * osRate, std::exp2 (juce::jlimit (3.0f, 17.0f, oct)));
                     float x = ladder.process (in * makeUp, std::tan (pi * juce::jmin (0.42f, hz / osRate)), k);
 
-                    x = soft (x * ae * velAmp * 1.25f);
+                    x = soft (x * ae * 1.25f);
                     feedbackDc += (x - feedbackDc) * fbC; feedback = x - feedbackDc;
-                    if (push > 0.001f) x = soft (x * dGain + 0.12f * push) * dBack * (1 + push);
+                    if (push > 0.001f) x = (soft (x * dGain + 0.12f * push) - dRest) * dBack * (1 + push);
                     over[j] = x;
                 }
                 if (transport.playing) ppqNow += transport.bpm / 60.0 / fs;

@@ -1,3 +1,4 @@
+// Aufruf mit Pack-Dateien (.fhpack) prüft deren Presets mit.
 // FH Walnut - Messprogramm: Tonhöhe, Aliasing, Leiterfilter, Hüllkurven, Spielweise, alle Presets, Zustand und Bedienung.
 
 #include "Ui/Editor.h"
@@ -53,7 +54,7 @@ namespace
     void drag (Component& c, float dy, Point<float> from) { c.mouseDown (mouse (c, from, from)); c.mouseDrag (mouse (c, from.translated (0, dy), from)); c.mouseUp (mouse (c, from.translated (0, dy), from)); }
 }
 
-int main()
+int main (int argc, char** argv)
 {
     const auto dir = File::getSpecialLocation (File::tempDirectory).getChildFile ("fh-walnut-test"); dir.deleteRecursively();
    #ifdef _WIN32
@@ -117,9 +118,25 @@ int main()
         r.check (diff < 1e-3f && side > 0.05f, "Breite 10: Monosumme gleich (Abweichung " + String (dB (diff), 0) + " dB), Seite " + String (side, 2));
     }
 
+    //--- Klicken: dunkler Klang, Anschlag, neuer Anschlag mit anderer Stärke in den Ausklang, Loslassen an verschiedenen Stellen der Schwingung ---
+    for (int k = 0; k < 6; ++k)
+    {
+        float worst = -120;
+        for (int shift = 0; shift < 4; ++shift)
+        {
+            init (p); p.set (wn::o1w, k == 5 ? 2.0f : 0.0f); p.set (wn::cut, 200); p.set (wn::aa, 1); p.set (wn::ad, 900); p.set (wn::velA, 5); p.set (wn::decay, k == 1 || k == 5 ? 1.0f : 0.0f); p.set (wn::phase, k >= 2 && k < 5 ? 1.0f : 0.0f); p.set (wn::trig, k == 3 ? 1.0f : 0.0f); p.set (wn::drive, k == 4 ? 8.0f : 0.0f); p.prepareToPlay (fs, 256);
+            const double o = 0.007 * shift; auto x = play (p, 1.2, { { 0.1, 33, 1 }, { 0.5 + o, 33, 0 }, { 0.51 + o, 33, .5f }, { 0.7 + o, 40, 1 }, { 0.9 + o, 40, 0 }, { 0.9 + o, 33, 0 } }); const float full = x.getMagnitude (0, x.getNumSamples());
+            for (double q : { 0.541, 1.307 }) { IIRFilter f; f.setCoefficients (IIRCoefficients::makeHighPass (fs, 3000, q)); f.processSamples (x.getWritePointer (0), x.getNumSamples()); }
+            worst = jmax (worst, dB (x.getMagnitude (0, 0, x.getNumSamples()) / full));
+        }
+        const char* names[] { "kurzer Ausklang", "langer Ausklang", "Phase neu", "Phase und Huellkurve neu", "Drive", "Saegezahn" };
+        r.check (worst < -45, String ("kein Klicken, ") + names[k] + ": ueber 3 kHz " + String (worst, 1) + " dB");
+    }
+
     //--- Presets ---
     {
         r.check (wn::presetErrors().isEmpty(), "Preset-Tabelle ohne Tippfehler " + wn::presetErrors().joinIntoString (", "));
+        for (int i = 1; i < argc; ++i) r.check (p.install (File::getCurrentWorkingDirectory().getChildFile (String::fromUTF8 (argv[i]))).ok, "Pack " + String::fromUTF8 (argv[i]));      // Packs mitprüfen
         StringArray names, quiet, loud, hang; bool finite = true; int count = 0; float hi = -99;
         for (int i = 0; i < (int) p.presets().size(); ++i, ++count)
         {
@@ -127,12 +144,13 @@ int main()
             for (int n : { 28, 40 })
             {
                 const auto x = play (p, 0.7, { { 0, n, 1 }, { 0.6, n, 0 } }); const float pk = x.getMagnitude (0, x.getNumSamples()); finite = finite && std::isfinite (pk); hi = jmax (hi, dB (pk));
-                if (dB (rms (x, 0.02, 0.2)) < -32) quiet.addIfNotAlreadyThere (p.presetName()); if (pk > 1.0f) loud.addIfNotAlreadyThere (p.presetName() + " " + String (dB (pk), 1));
+                if (dB (jmax (rms (x, 0.02, 0.2), rms (x, 0.35, 0.2))) < -32) quiet.addIfNotAlreadyThere (p.presetName()); if (pk > 1.0f) loud.addIfNotAlreadyThere (p.presetName() + " " + String (dB (pk), 1));
             }
             const auto tail = play (p, p.value (wn::decay) > 0.5f ? 0.003 * p.value (wn::ad) + 0.2 : 0.3, {}); if (tail.getRMSLevel (0, tail.getNumSamples() - 2400, 2400) > 0.004f) hang.add (p.presetName());
         }
         r.check (count >= 100 && names.size() == count, String (count) + " Presets, alle Namen verschieden");
         r.check (finite && quiet.isEmpty(), "alle hoerbar " + quiet.joinIntoString (", ")); r.check (loud.isEmpty(), "volle Anschlagstaerke hoechstens " + String (hi, 1) + " dBFS " + loud.joinIntoString (", ")); r.check (hang.isEmpty(), "alle enden nach dem Loslassen " + hang.joinIntoString (", "));
+        while (! p.packs().empty() && p.removePack (String (p.packs()[0].id))) {}
     }
 
     //--- Zufällige Einstellungen ---
@@ -154,6 +172,33 @@ int main()
         const int n = (int) p.presets().size(); r.check (p.savePreset ("Mein Bass") && (int) p.presets().size() == n + 1 && ! p.presetModified(), "Eigenes Preset speichern");
         p.loadPreset (0); p.loadPreset (n); r.check (std::abs (p.value (wn::cut) - 1234) < 1, "und wieder laden"); r.check (! p.savePreset ("  ") && ! p.deletePreset (0), "leerer Name und Werks-Preset loeschen gehen nicht");
         q.setStateInformation ("kaputt", 6); r.check (q.presetName() == "Copper Wire", "kaputter Zustand wird uebergangen");
+    }
+
+    //--- Preset-Packs ---
+    {
+        init (p); const auto src = dir.getSiblingFile ("fh-walnut-pack"); src.deleteRecursively(); src.createDirectory(); const int n = (int) p.presets().size();
+        const auto preset = [] (const String& cat, float cut) { XmlElement x ("WALNUT"); x.setAttribute ("category", cat); auto v = wn::defaults(); v[wn::cut] = cut; wn::valuesToXml (x, v); return x.toString(); };
+        const auto pack = [&] (const String& file, const String& version, const String& product, const String& needs)
+        {
+            ZipFile::Builder z; const auto put = [&] (const String& name, const String& text) { z.addEntry (new MemoryInputStream (text.toRawUTF8(), text.getNumBytesAsUTF8(), true), 6, name, Time()); };
+            put ("pack.json", "{\"id\":\"test-pack\",\"product\":\"" + product + "\",\"name\":\"Test Pack\",\"code\":\"TEST\",\"version\":\"" + version + "\",\"requires\":\"" + needs + "\"}");
+            put ("presets/Copper Wire.pbpreset", preset ("Classic", 777)); put ("presets/Two.pbpreset", preset ("Funk", 888)); put ("presets/Bad.pbpreset", "<!DOCTYPE a><WALNUT/>"); put ("presets/Other.pbpreset", "<OTHER/>");
+            const auto f = src.getChildFile (file); f.deleteFile(); { FileOutputStream o (f); z.writeToStream (o, nullptr); } return f;
+        };
+        auto got = p.install (pack ("a.fhpack", "1.0.0", "fh-walnut", "0.2.0"));
+        r.check (got.ok && got.needs.isEmpty() && p.packs().size() == 1 && (int) p.presets().size() == n + 2 && p.packFolder().getChildFile ("test-pack.fhpack").existsAsFile(), "Pack mit 2 gueltigen und 2 kaputten Presets hinzufuegen");
+        int at = -1; for (int i = 0; i < (int) p.presets().size(); ++i) if (p.presets()[(size_t) i].pack == "test-pack" && p.presets()[(size_t) i].name == "Copper Wire") at = i;
+        p.loadPreset (at); r.check (std::abs (p.value (wn::cut) - 777) < 1 && p.currentPreset() == at, "Pack-Preset laden, obwohl ein Werks-Preset genauso heisst");
+        MemoryBlock m; p.getStateInformation (m); Processor q; q.setStateInformation (m.getData(), (int) m.getSize()); r.check (q.currentPreset() == at && ! q.presetModified(), "Projekt findet das Pack-Preset wieder");
+        got = p.install (pack ("b.fhpack", "1.1.0", "fh-walnut", "99.0 (Fassung mit anderer Dateigroesse)")); r.check (got.ok && got.needs.startsWith ("99.0") && p.packs().size() == 1 && p.packs()[0].version == "1.1.0", "neuere Fassung ersetzt die alte, zu neues Pack wird gemeldet");
+        r.check (! p.install (pack ("c.fhpack", "1.0.0", "fh-oszillo", "1.0")).ok && ! p.install (src.getChildFile ("fehlt.fhpack")).ok, "fremdes Pack und fehlende Datei werden abgelehnt");
+        r.check (q.rescan() && ! q.rescan(), "andere Instanz sieht das neue Pack");
+        std::unique_ptr<AudioProcessorEditor> ed (p.createEditor()); auto& root = static_cast<wn::Editor*> (ed.get())->root; root.showBrowser (true); auto& b = root.browser;
+        r.check (b.tabs().size() == 3 && ! b.cell (at).isEmpty() && b.cell (0).isEmpty(), "Preset-Liste oeffnet den Reiter des geladenen Presets");
+        const auto first = b.tabs()[0].at.getCentre(); b.mouseDown (mouse (b, first, first)); r.check (b.cell (at).isEmpty() && ! b.cell (0).isEmpty(), "Klick auf den Reiter Werk");
+        bool fits = true; for (int i = 0; i < 104; ++i) fits = fits && b.getLocalBounds().toFloat().contains (b.cell (i)); r.check (fits, "alle Werks-Presets passen in die Liste");
+        p.removePack ("test-pack"); root.pollNow(); r.check (p.packs().empty() && (int) p.presets().size() == n && b.tabs().size() == 2, "Pack entfernen");
+        p.editorBeingDeleted (ed.get()); src.deleteRecursively();
     }
 
     //--- Bedienung ---

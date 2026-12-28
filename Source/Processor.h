@@ -7,6 +7,9 @@
 
 namespace wn
 {
+    /** Kopfdaten eines Preset-Packs (pack.json), siehe Packs.h und docs/preset-packs.md. */
+    struct PackInfo { juce::String id, name, author, description, version, needs, code; juce::File file; };
+
     class Processor : public juce::AudioProcessor
     {
     public:
@@ -47,6 +50,13 @@ namespace wn
         bool deletePreset (int index);                                 // nur eigene, in den Papierkorb
         static juce::File userFolder();
 
+        static juce::File packFolder()                                 { return userFolder().getChildFile ("Packs"); }
+        const std::vector<PackInfo>& packs() const                     { return packList; }
+        bool rescan();                                                 // liest neu, wenn sich in den Ordnern etwas geändert hat
+        struct Installed { bool ok = false; juce::String pack, name, needs; };      // needs = Version, falls das Pack eine neuere braucht
+        Installed install (const juce::File&);                         // Pack (.fhpack, .zip) oder einzelnes Preset (.pbpreset) übernehmen
+        bool removePack (const juce::String& id);                      // in den Papierkorb
+
         juce::MidiKeyboardState keyboard;
         std::atomic<float> wheelBend { 0.5f };                         // Rad der Oberfläche
         std::atomic<bool> bendMoved { false };
@@ -59,7 +69,9 @@ namespace wn
         std::array<juce::RangedAudioParameter*, numParams> params {};
         std::array<std::atomic<float>*, numParams> raw {};
         std::vector<Preset> bank;
-        juce::String curName, curCategory;
+        std::vector<PackInfo> packList;
+        std::shared_ptr<void> packCache;
+        juce::String curName, curCategory, curPack, bankSignature;
         Values loaded {};
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Processor)

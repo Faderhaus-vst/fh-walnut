@@ -23,7 +23,7 @@ pb_add_plugin(PbWalnut
     CODE        Wlnt
     SYNTH
     CATEGORIES  Instrument Synth
-    SOURCES     Source/Params.cpp Source/Presets.cpp Source/Processor.cpp Source/Dsp/Engine.cpp
+    SOURCES     Source/Params.cpp Source/Presets.cpp Source/Packs.cpp Source/Processor.cpp Source/Dsp/Engine.cpp
                 Source/Ui/Look.cpp Source/Ui/Editor.cpp
     STRINGS     Source/Strings.cpp)
 target_link_libraries(PbWalnut PRIVATE WalnutAssets juce::juce_audio_processors)

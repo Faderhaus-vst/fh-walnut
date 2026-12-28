@@ -26,6 +26,13 @@ namespace wn
         float next (float attack, float fall, float release, float sustain);
     };
 
+    /** Zwei Tiefpässe hintereinander: rundet Ecken und Sprünge einer Steuerspannung, damit sie nicht klicken. */
+    struct Rounder
+    {
+        float a = 0, b = 0;
+        float next (float x, float c)   { a += (x - a) * c; b += (a - b) * c; return b; }
+    };
+
     /** Halbband-FIR, halbiert die Rate. */
     struct Halver
     {
@@ -70,6 +77,7 @@ namespace wn
         float pitch = 36, pink[3] {}, modNoise = 0, feedback = 0, feedbackDc = 0, cutDrift = 0;
         int driftCount = 0;
 
+        Rounder ampRound, filterRound, modRound; float lastIn = 0, jump = 0; bool restarted = false;     // jump gleicht den Sprung beim Neustart der Phasen aus
         Ladder ladder; Contour filterEnv, ampEnv; Halver half[2];
         Transport transport; double ppqNow = 0;
 

@@ -1,0 +1,72 @@
+# Quelle der Preset-Packs in Faderhaus-vst/walnut-presets: PbWalnutTool packs Tools/packs.txt <Ordner packs>
+# Kategorie | Name | Beschreibung | Klang (Schreibweise wie in Source/Presets.cpp)
+
+[trap-cellar]
+Sub | Trunk Rattle | Long sub with a hard knock. Play low, let it ring. | 1 16 tri 10; cut 330; res 1; amt 6; f 1 45 0; a 1 2600 0; rel; reset; drift 0; drv 5; vel 3 2
+Sub | Slide Rule | Long sub with a slow slide between tied notes. | 1 16 tri 10; 2 16 sq +0 2; cut 260; res 1; amt 4; f 1 70 0; a 1 2200 2; rel; reset; drift 0; glide 180; drv 3
+Growl | Blown Speaker | Long sub pushed far into the drive. | 1 16 tri 10; load 5; cut 900; res 1; amt 3; f 1 120 0; a 1 2000 0; rel; reset; drift 0; drv 10; bass 3
+Sub | Velvet Eight | Clean and round, almost a pure tone. | 1 16 tri 10; cut 160; res 0; amt 2; f 1 40 0; a 2 3200 0; rel; reset; drift 0
+Pluck | Dead Bolt | Very short sub hit for fast patterns. | 1 16 tri 10; 2 8 tri +0 3; cut 300; res 2; amt 7; f 1 30 0; a 1 190 0; retrig; reset; drift 0; drv 4
+Growl | Phonk Bell | Square sub with bite and a metallic edge. | 1 16 sq 9; 3 2 tri +.1 0; osc3 4 cut; cut 700; res 3; amt 4; f 1 160 1; a 1 1300 0; rel; drv 8; bass 4
+Sub | Hallway Kick | Click first, then a deep tail. | 1 16 tri 10; noise white 6; cut 110; res 1; amt 9; f 1 18 0; a 1 1500 0; rel; retrig; reset; drift 0; drv 2
+Classic | Cold Block | Dark saw bass for drill lines. | 1 16 saw 8; 2 16 tri +0 8; cut 210; res 2; amt 3; f 1 260 0; a 1 900 7; glide 130; reset; drv 4
+Growl | Crushed Can | Dirty pulse with short decay. | 1 16 narrow 10; load 6; cut 640; res 3; amt 5; f 1 90 1; a 1 420 4; retrig; drv 9; bass 5
+Sub | Two Floors Down | Octave below the note, thick and slow. | 1 32 tri 9; 2 16 tri +0 6; cut 280; res 0; amt 1; f 1 300 1; a 4 1200 9; reset; drift 0; drv 6
+Wobble | Shivering Sub | Sub with a fast tremble in 1/16 triplets. | 1 16 sq 9; cut 200; res 2; amt 0; a 2 900 9; lfo sine 1/16t 4 cut; reset; bass 2; drv 3
+Reese | Fog Light | Slowly beating low saws under a closed filter. | 1 16 saw 8; 2 16 saw +.11 8; cut 230; res 1; amt 1; f 1 800 2; a 6 1400 9; rel; wide 3; glide 100
+
+[strobe-room]
+Acid | Strobe Line | Squelching saw line with accents by velocity. | 1 16 saw 9; cut 260; res 8.8; amt 6; f 1 170 0; a 1 700 5; glide 45; vel 9 3; bass 4; drv 4
+Acid | Concrete Acid | Square acid, heavily driven. | 1 16 sq 9; cut 340; res 8.3; amt 5; f 1 210 0; a 1 900 6; glide 60; vel 7 2; bass 4; drv 9
+Sub | Rumble Room | Dark rolling rumble below the kick. | 1 16 tri 9; noise pink 6; load 3; cut 95; res 3; amt 1; f 60 600 4; a 45 900 8; rel; lfo sine 1/8 3 cut; drv 6; bass 3
+Wobble | Off Beat Pump | Ducks on every quarter note, so it breathes with the kick. | 1 16 saw 9; 2 16 saw +.05 7; cut 300; res 2; amt 0; a 2 900 10; lfo saw 1/4 5 cut; reset; bass 2
+Pluck | Steel Drip | Dry, resonant drop for hypnotic patterns. | 1 16 tri 9; 2 8 sq +0 4; cut 330; res 7.5; amt 4.5; f 1 55 0; a 1 210 0; rel; retrig; reset; bass 5
+Growl | Hard Hat | Distorted stab bass for hard techno. | 1 16 saw 10; 2 16 sq +0 9; load 8; cut 700; res 2; amt 5; f 1 95 0; a 1 240 2; retrig; reset; drv 10
+Pluck | Fifth Rail | Stab with a fifth on top. | 1 16 saw 8; 2 16 saw +7 7; 3 8 saw +.05 5; cut 380; res 3; amt 5; f 1 140 0; a 1 330 0; rel; retrig; wide 4
+Acid | Slow Siren | The filter opens over a whole bar. | 1 16 saw 9; 2 16 sq +.03 5; cut 260; res 8; amt 0; a 2 900 9; lfo tri 1bar 7 cut; reset; bass 5; drv 5
+Wobble | Machine Hall | Random filter steps in sixteenths, metallic and dry. | 1 16 narrow 9; 2 16 saw +0 6; cut 700; res 7; amt 2; f 1 80 0; a 1 260 5; retrig; lfo rnd 1/16 5 cut; bass 4; drv 5
+Classic | Minimal Tick | Small, precise bass for minimal grooves. | 1 16 shark 9; 2 16 tri +0 7; cut 420; res 3; amt 5; f 1 90 0; a 1 190 3; retrig; reset; drift 0; vel 6 3
+Growl | Power Cable | Oscillator 3 hums inside the filter. | 1 16 saw 9; 3 16 sq +.2 0; osc3 8 cut; cut 420; res 5; amt 3; f 1 400 3; a 1 900 8; drv 6; bass 3
+Reese | Long Corridor | Wide, dark drone that keeps moving. | 1 16 saw 8; 2 16 saw +.17 8; 3 16 saw -.13 8; cut 320; res 4; amt 0; a 90 1500 10; rel; lfo sine 2bars 5 cut; wide 6
+
+[boogie-wagon]
+Funk | Roller Rink | Fat three oscillator disco bass. | 1 16 saw 9; 2 8 saw +.06 7; 3 16 sq -.04 6; cut 340; res 4; amt 5; f 1 230 1; a 1 420 6; retrig; vel 6 4
+Funk | Mirror Ball | Bright octave bass for four on the floor. | 1 16 saw 8; 2 8 saw +.03 8; cut 620; res 3.5; amt 5; f 1 130 .5; a 1 230 4; retrig; vel 5 3
+Funk | Chicken Wire | Nasal pulse with a quick wah. | 1 16 narrow 9; 2 8 narrow +.04 5; cut 300; res 6.5; amt 5.5; f 28 130 1; a 1 340 6; retrig; vel 7 3; bass 3
+Funk | Big Collar | Slow opening filter, made for long slides. | 1 16 saw 9; 2 16 saw +.07 9; 3 8 saw +.04 6; cut 240; res 5.5; amt 6; f 120 420 2; a 2 900 8; glide 120; load 2; vel 5 2; bass 2
+Pluck | Thumb Work | Percussive attack like a slapped string. | 1 8 narrow 8; 2 16 shark +0 9; noise white 2; cut 360; res 3; amt 8; f 1 48 0; a 1 480 0; rel; retrig; vel 9 5
+Soft | Sunday Driver | Mellow finger bass for easy grooves. | 1 16 shark 9; 2 16 tri +0 5; cut 330; res 1.5; amt 3.5; f 2 260 1; a 1 1300 3; rel; retrig; vel 7 6
+Funk | Greasy Spoon | Overdriven mixer and a rubbery filter. | 1 16 sq 10; 2 16 saw +.05 10; load 5; cut 260; res 5; amt 5.5; f 1 280 1; a 1 520 7; vel 7 3; drv 3; bass 2
+Funk | Question Mark | The filter swings up and closes again. | 1 16 saw 8; 2 8 sq +.02 6; cut 280; res 7.5; amt 5; f 75 110 0; a 1 480 7; retrig; vel 6 2; bass 4
+Classic | Platform Soles | Tall and heavy, all three oscillators in unison. | 1 16 saw 10; 2 16 saw +.09 10; 3 16 saw -.08 10; cut 420; res 3; amt 5; f 1 360 1.5; a 1 700 8; load 2; vel 4 3; drift 3
+Retro 80s | Boogie Clerk | Tight early eighties synth funk. | 1 16 sq 8; 2 8 saw +.05 7; cut 460; res 4.5; amt 4.5; f 1 170 1; a 1 300 5; retrig; vel 6 3; wide 2
+Funk | Elastic Band | Always gliding, never quite straight. | 1 16 shark 9; 2 16 saw +.04 7; cut 310; res 5; amt 5; f 6 240 1; a 1 600 7; glide 85; lfo sine 5.5 .8 pitch; vel 6 3
+Funk | Last Bus Home | Dark, short and dry. | 1 16 wide 9; 2 16 tri +0 7; cut 200; res 4; amt 5.5; f 1 105 0; a 1 260 3; retrig; vel 7 4; drv 2
+
+[rolling-stock]
+Reese | Black Ice | Classic drum and bass reese, three beating saws. | 1 16 saw 9; 2 16 saw +.26 9; 3 16 saw -.21 9; cut 650; res 2; amt 0; a 4 900 10; lfo sine .13 3 cut; wide 5; drv 4; bass 2
+Reese | Undertow | Reese with a clean sub below. | 1 16 saw 8; 2 16 saw +.3 8; 3 32 tri +0 9; cut 480; res 2.5; amt 1; f 1 700 3; a 4 900 9.5; wide 4; drv 2
+Growl | Gravel Pit | Rough mid bass with a nervous filter. | 1 16 saw 10; 2 16 saw +.3 10; load 6; cut 800; res 4; amt 0; a 3 900 10; lfo rnd 1/8t 4 cut; drv 8; wide 3; bass 3
+Sub | Jump Up Sub | Tight sub with a small bend at the start. | 1 16 tri 10; 2 16 sq +0 4; cut 380; res 4; amt 3; f 1 55 0; a 1 480 6; reset; drift 0; drv 4; bass 2
+Wobble | Triplet Engine | Fast triplet wobble with drive. | 1 16 saw 9; 2 16 sq +.09 8; cut 460; res 5; amt 0; a 2 900 10; lfo sine 1/16t 6 cut; reset; drv 6; bass 4
+Wobble | Half Bar Yawn | Mouth like sweep over half a bar. | 1 16 sq 9; 2 16 narrow +.07 8; cut 430; res 7.5; amt 0; a 2 900 10; lfo tri 1/2 7 cut; reset; drv 5; bass 5
+Wobble | Dotted Diesel | Dotted eighth pulse, heavy and wide. | 1 16 saw 10; 2 16 saw +.2 9; 3 32 sq +0 5; cut 390; res 3; amt 0; a 2 900 10; lfo sine 1/8d 7 cut; reset; drv 7; wide 4; bass 3
+Growl | Neuro Knot | Oscillator 3 twists the pitch and the filter. | 1 16 saw 9; 2 16 saw +.14 9; 3 8 saw +.05 0; osc3 3 both; cut 620; res 4; amt 2; f 1 300 3; a 2 900 9; drv 8; bass 4
+Reese | Amber Tunnel | Slow phasing, closed and warm. | 1 16 wide 8; 2 16 wide +.16 8; 3 8 tri -.1 4; cut 340; res 1.5; amt 1; f 30 900 3; a 12 1200 9; rel; lfo tri 2bars 4 cut; wide 5
+Pluck | Liquid Step | Soft plucked bass for rolling liquid lines. | 1 16 shark 9; 2 16 saw +.05 5; cut 300; res 2; amt 4; f 2 210 0; a 2 700 0; rel; retrig; vel 6 4; wide 2
+Wobble | Broken Lift | Falling saw steps in quarter triplets. | 1 16 sq 9; 2 8 saw +.08 6; cut 420; res 6; amt 0; a 2 900 10; lfo saw 1/4t 8 cut; reset; drv 5; bass 4
+Growl | Tin Roof | Thin, hissing top for layering over a sub. | 1 8 narrow 9; 2 8 saw +.24 9; noise white 3; cut 2200; res 3; amt 1; f 1 300 3; a 3 900 9; drv 7; wide 7
+
+[film-reel]
+Soft | Opening Titles | Slow swell for low held notes. | 1 16 saw 8; 2 16 saw +.07 8; 3 8 saw -.05 5; cut 170; res 1; amt 5; f 900 2200 5; a 420 1800 9; rel; wide 5; drift 4
+Sub | Deep Field | Sub drone with a barely moving filter. | 1 32 tri 9; 2 16 tri +.04 7; cut 260; res 2; amt 0; a 260 2000 10; rel; lfo sine .08 3 cut; wide 2
+Growl | Red Alert | Aggressive brass like bass for big hits. | 1 16 saw 10; 2 16 saw +.11 10; 3 8 saw -.09 10; load 4; cut 420; res 1.5; amt 6; f 45 900 4; a 8 1200 9; drv 7; wide 4; drift 4
+Soft | Ice Shelf | Hollow and cold, with a whistling edge. | 1 16 sq 7; 2 8 tri +7 5; cut 520; res 8; amt 0; a 160 1600 9; rel; lfo sine .15 3 cut; bass 5; wide 4
+Pluck | Clock Tower | Ticking pulse for tension. | 1 16 narrow 9; 2 8 tri +0 6; noise white 2; cut 420; res 5; amt 6; f 1 40 0; a 1 130 0; rel; retrig; reset; drift 0
+Reese | Dark Water | Three slow beating saws below a heavy lid. | 1 16 saw 8; 2 16 saw +.08 8; 3 32 saw -.05 7; cut 190; res 3; amt 0; a 300 2000 10; rel; lfo tri .1 4 cut; wide 6; drift 5
+Wobble | Heart Rate | Pulses twice per bar like a heartbeat. | 1 16 tri 10; 2 16 saw +0 4; cut 150; res 3; amt 0; a 4 900 10; lfo saw 1/2 6 cut; reset; drv 3; bass 3
+Growl | Falling Crane | Low metal groan, oscillator 3 bends the pitch. | 1 32 saw 9; 2 16 sq +.15 8; 3 lo tri +0 0; osc3 5 both; free3; cut 450; res 5; amt 1; f 80 1200 4; a 60 1800 9; rel; drv 5; bass 4; wide 3
+Soft | Old Projector | Unsteady and warm, like worn tape. | 1 16 shark 8; 2 16 tri +.05 8; noise pink 1.5; cut 360; res 1; amt 2; f 20 800 2; a 25 1400 8; rel; drift 10; lfo rnd 3 .5 pitch; wide 3
+Classic | Empty Theatre | Plain, long and dark. | 1 16 wide 9; 2 16 saw +.03 5; cut 210; res 2; amt 3; f 5 1500 2; a 3 2600 5; rel; drift 3; bass 2
+Sub | Shock Wave | One big hit with a very long tail. | 1 32 tri 10; 2 16 tri +0 8; noise pink 5; cut 90; res 2; amt 9; f 1 160 0; a 1 4200 0; rel; retrig; reset; drv 6
+Retro 80s | Rain on Neon | Wide analog bass for slow night scenes. | 1 16 saw 8; 2 16 saw +.12 8; 3 8 sq +.05 5; cut 380; res 2.5; amt 4; f 60 1300 3; a 8 1500 8; rel; wide 6; drift 4

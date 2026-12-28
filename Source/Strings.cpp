@@ -8,6 +8,10 @@ const pb::i18n::Table& pb::i18n::pluginStrings()
     static const Table table {
         { "On", "On", "An" }, { "Off", "Off", "Aus" }, { "Save", "Save", "Sichern" }, { "Presets", "Presets", "Presets" }, { "User", "User", "Eigene" },
         { "Saved", "Saved", "Gespeichert" }, { "Could not save", "Could not save", "Speichern ging nicht" }, { "Move to recycle bin", "Move to recycle bin", "In den Papierkorb" },
+        { "Factory", "Factory", "Werk" }, { "Add pack", "Add pack", "Pack laden" }, { "Folder", "Folder", "Ordner" }, { "Added", "Added", "Hinzugefügt" }, { "Removed", "Removed", "Entfernt" },
+        { "Add preset pack", "Add preset pack", "Preset-Pack hinzufügen" }, { "Not a preset pack", "Not a preset pack", "Kein Preset-Pack" }, { "Needs a newer FH Walnut", "Needs a newer FH Walnut", "Braucht ein neueres FH Walnut" },
+        { "Drop a .fhpack file onto the window, or choose one here", "Drop a .fhpack file onto the window, or choose one here", "Eine .fhpack-Datei auf das Fenster ziehen oder hier auswählen" },
+        { "Opens the folder with your presets and packs", "Opens the folder with your presets and packs", "Öffnet den Ordner mit deinen Presets und Packs" },
         { "Your saved sounds appear here.", "Your saved sounds appear here.", "Hier stehen deine gespeicherten Klänge." },
         { "Analog bass synthesizer", "Analog bass synthesizer", "Analoger Bass-Synthesizer" },
         { "Controllers", "Controllers", "Steuerung" }, { "Oscillator bank", "Oscillator bank", "Oszillatoren" }, { "Mixer", "Mixer", "Mischer" }, { "Modifiers", "Modifiers", "Filter und Hüllkurven" }, { "Output", "Output", "Ausgang" },

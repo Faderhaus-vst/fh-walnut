@@ -118,17 +118,29 @@ namespace wn
     /** Alle Presets auf einen Blick, je Kategorie eine Spalte. */
     struct Browser : Item
     {
-        explicit Browser (Root& r) : Item (r) {}
+        explicit Browser (Root&);
+        void resized() override;
+        void visibilityChanged() override;
         void paint (juce::Graphics&) override;
         void poll() override;
         void mouseMove (const juce::MouseEvent&) override;
-        void mouseExit (const juce::MouseEvent&) override   { over = -1; repaint(); }
+        void mouseExit (const juce::MouseEvent&) override   { over = overTab = -1; repaint(); }
         void mouseDown (const juce::MouseEvent&) override;
         void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
         look::Rect cell (int preset) const;
         int at (juce::Point<float>) const;
-        int over = -1, shown = -2, scroll = 0, count = 0;
-        static constexpr int rows = 12;
+        /** Reiter: Werk (id leer), je Pack einer, zuletzt die eigenen ("user"; ein Pack darf auch so heißen, daher pack). */
+        struct Tab { juce::String id, text; bool pack; look::Rect at; };
+        const std::vector<Tab>& tabs() const                { return tabList; }
+        void showTab (const juce::String& id, bool pack);
+        void refresh();
+        int over = -1, overTab = -1, shown = -2, scroll = 0;
+        static constexpr int rows = 12, columns = 10;
+    private:
+        struct Head { juce::String text; int column; };
+        std::vector<Tab> tabList; std::vector<Head> heads; std::vector<juce::Point<int>> places;     // Spalte und Zeile je Preset, Spalte -1 = anderer Reiter
+        int tab = 0, used = 0, ticks = 0;
+        Button add, folder; std::unique_ptr<juce::FileChooser> chooser;
     };
 
     class Root : public juce::Component, private juce::Timer
@@ -145,6 +157,7 @@ namespace wn
         void say (const juce::String& what, const juce::String& value);
         juce::String sayName, sayValue; juce::uint32 sayEnd = 0;
         void showBrowser (bool);
+        void install (const juce::StringArray& files);
         void menu (juce::Component& at, juce::PopupMenu, std::function<void (int)>);
         void pollNow()                                      { timerCallback(); }
         Browser browser; Display display;
@@ -156,11 +169,13 @@ namespace wn
         template <typename C, typename... A> C& make (A&&... a) { auto* c = new C (*this, std::forward<A> (a)...); items.add (c); addAndMakeVisible (c); return *c; }
     };
 
-    struct Editor : juce::AudioProcessorEditor
+    struct Editor : juce::AudioProcessorEditor, juce::FileDragAndDropTarget
     {
         explicit Editor (Processor&);
         ~Editor() override;
         void resized() override;
+        bool isInterestedInFileDrag (const juce::StringArray&) override;
+        void filesDropped (const juce::StringArray& files, int, int) override { root.install (files); }
         void paint (juce::Graphics& g) override             { g.fillAll (juce::Colour (0xff1f0f07)); }
         struct Lnf; std::unique_ptr<Lnf> lnf;
         Processor& proc; Root root;
