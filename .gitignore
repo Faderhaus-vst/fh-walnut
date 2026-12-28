@@ -1,0 +1,7 @@
+build/
+build-test/
+.vs/
+*.user
+*.log
+shots/
+PbWalnut.vst3.zip
